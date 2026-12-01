@@ -11,11 +11,10 @@ security_headers = [
     "Content-Security-Policy",
     "X-Frame-Options",
     "X-Content-Type-Options",
-
 ]
 
 for header in security_headers:
     if header in response.headers:
         print(f"[OK]      {header}")
     else:
-        print(f"[PUUTTUU] {header}")
+        print(f"[MISSING] {header}")

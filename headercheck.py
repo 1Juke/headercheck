@@ -1,7 +1,15 @@
 import requests
+import argparse
 
-url = "http://127.0.0.1:8000"
-response = requests.get(url)
+parser = argparse.ArgumentParser()
+parser.add_argument("url")
+args = parser.parse_args()
+
+try:
+    response = requests.get(args.url)
+except requests.exceptions.RequestException:
+    print(f"Error: could not reach {args.url}")
+    exit()
 
 print(f"Status: {response.status_code}")
 for name, value in response.headers.items():

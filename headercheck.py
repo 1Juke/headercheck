@@ -26,3 +26,12 @@ for header in security_headers:
         print(f"[OK]      {header}")
     else:
         print(f"[MISSING] {header}")
+
+leak_headers = [
+    "Server",
+    "X-Powered-By",
+]
+
+for header in leak_headers:
+    if header in response.headers:
+        print(f"[LEAK]    {header}: {response.headers[header]}")

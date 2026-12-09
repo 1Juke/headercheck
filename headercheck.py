@@ -15,6 +15,8 @@ print(f"Status: {response.status_code}")
 for name, value in response.headers.items():
     print(f"{name}: {value}")
 
+issues = 0
+
 security_headers = [
     "Content-Security-Policy",
     "X-Frame-Options",
@@ -26,6 +28,7 @@ for header in security_headers:
         print(f"[OK]      {header}")
     else:
         print(f"[MISSING] {header}")
+        issues += 1
 
 leak_headers = [
     "Server",
@@ -35,9 +38,13 @@ leak_headers = [
 for header in leak_headers:
     if header in response.headers:
         print(f"[LEAK]    {header}: {response.headers[header]}")
+        issues += 1
 
 cookie = response.headers.get("Set-Cookie")
 if cookie:
     for flag in ["Secure", "HttpOnly", "SameSite"]:
         if flag.lower() not in cookie.lower():
-            print(f"[WEAK] Set-Cookie flag: {flag}")
+            print(f"[WEAK]    Set-Cookie flag: {flag}")
+            issues += 1
+
+print (f"\n{issues} issues found.")

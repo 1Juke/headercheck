@@ -1,5 +1,7 @@
 import requests
 import argparse
+from checks import find_missing_headers
+
 
 parser = argparse.ArgumentParser()
 parser.add_argument("url")
@@ -10,11 +12,10 @@ try:
 except requests.exceptions.RequestException:
     print(f"Error: could not reach {args.url}")
     exit()
+
 print("=== Security header check ===")
 print(f"Target: {args.url}")
-
 print(f"Status: {response.status_code}")
-
 
 issues = 0
 
@@ -25,12 +26,13 @@ security_headers = [
 ]
 
 print("\nSecurity headers:")
-for header in security_headers:
-    if header in response.headers:
-        print(f"[OK]      {header}")
+missing = find_missing_headers(response.headers, security_headers)
+issues += len(missing)
+for name in security_headers:
+    if name in missing:
+        print(f"[MISSING] {name}")
     else:
-        print(f"[MISSING] {header}")
-        issues += 1
+        print(f"[OK]      {name}")
 
 if args.url.startswith("https"):
     if "Strict-Transport-Security" in response.headers:
@@ -63,4 +65,4 @@ if cookie:
             print(f"[WEAK]    Set-Cookie flag: {flag}")
             issues += 1
 
-print (f"\n{issues} issues found.")
+print(f"\n{issues} issues found.")

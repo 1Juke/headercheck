@@ -10,10 +10,11 @@ try:
 except requests.exceptions.RequestException:
     print(f"Error: could not reach {args.url}")
     exit()
+print("=== Security header check ===")
+print(f"Target: {args.url}")
 
 print(f"Status: {response.status_code}")
-for name, value in response.headers.items():
-    print(f"{name}: {value}")
+
 
 issues = 0
 
@@ -23,6 +24,7 @@ security_headers = [
     "X-Content-Type-Options",
 ]
 
+print("\nSecurity headers:")
 for header in security_headers:
     if header in response.headers:
         print(f"[OK]      {header}")
@@ -35,11 +37,12 @@ leak_headers = [
     "X-Powered-By",
 ]
 
+print("\nInformational headers:")
 for header in leak_headers:
     if header in response.headers:
         print(f"[LEAK]    {header}: {response.headers[header]}")
         issues += 1
-
+print("\nCookie flags:")
 cookie = response.headers.get("Set-Cookie")
 if cookie:
     for flag in ["Secure", "HttpOnly", "SameSite"]:

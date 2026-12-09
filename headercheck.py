@@ -49,11 +49,17 @@ for header in leak_headers:
     if header in response.headers:
         print(f"[LEAK]    {header}: {response.headers[header]}")
         issues += 1
-print("\nCookie flags:")
+
 cookie = response.headers.get("Set-Cookie")
 if cookie:
+    missing_flags = []
     for flag in ["Secure", "HttpOnly", "SameSite"]:
         if flag.lower() not in cookie.lower():
+            missing_flags.append(flag)
+
+    if missing_flags:
+        print("\nCookie flags:")
+        for flag in missing_flags:
             print(f"[WEAK]    Set-Cookie flag: {flag}")
             issues += 1
 

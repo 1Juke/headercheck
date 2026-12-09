@@ -32,6 +32,13 @@ for header in security_headers:
         print(f"[MISSING] {header}")
         issues += 1
 
+if args.url.startswith("https"):
+    if "Strict-Transport-Security" in response.headers:
+        print(f"[OK]      Strict-Transport-Security")
+    else:
+        print(f"[MISSING] Strict-Transport-Security")
+        issues += 1
+
 leak_headers = [
     "Server",
     "X-Powered-By",

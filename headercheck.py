@@ -1,93 +1,88 @@
-import requests
 import argparse
 import json
-from checks import find_missing_headers
+import sys
 
-parser = argparse.ArgumentParser()
-parser.add_argument("url")
-parser.add_argument("--json", action="store_true")
-args = parser.parse_args()
+import requests
 
-try:
-    response = requests.get(args.url)
-except requests.exceptions.RequestException:
-    print(f"Error: could not reach {args.url}")
-    exit()
+from checks import collect_findings, expected_headers
 
-security_headers = [
-    "Content-Security-Policy",
-    "X-Frame-Options",
-    "X-Content-Type-Options",
-]
+TIMEOUT_SECONDS = 10
 
-leak_headers = [
-    "Server",
-    "X-Powered-By",
-]
 
-missing = find_missing_headers(response.headers, security_headers)
-cookie = response.headers.get("Set-Cookie")
+def fetch(url):
+    response = requests.get(url, timeout=TIMEOUT_SECONDS)
+    cookies = []
+    for step in response.history + [response]:
+        cookies.extend(step.raw.headers.getlist("Set-Cookie"))
+    return response, cookies
 
-# Collect findings
-findings = []
 
-for name in missing:
-    findings.append({"type": "MISSING", "header": name})
-
-if args.url.startswith("https") and "Strict-Transport-Security" not in response.headers:
-    findings.append({"type": "MISSING", "header": "Strict-Transport-Security"})
-
-for header in leak_headers:
-    if header in response.headers:
-        findings.append({"type": "LEAK", "header": header, "value": response.headers[header]})
-
-if cookie:
-    for flag in ["Secure", "HttpOnly", "SameSite"]:
-        if flag.lower() not in cookie.lower():
-            findings.append({"type": "WEAK", "header": f"Set-Cookie flag: {flag}"})
-
-# JSON output
-if args.json:
+def print_json(url, response, findings):
     result = {
-        "target": args.url,
+        "target": url,
+        "final_url": response.url,
         "status": response.status_code,
         "issues": len(findings),
         "findings": findings,
     }
     print(json.dumps(result, indent=2))
-    exit()
 
-# Text report
-print("=== Security header check ===")
-print(f"Target: {args.url}")
-print(f"Status: {response.status_code}")
 
-print("\nSecurity headers:")
-for name in security_headers:
-    if name in missing:
-        print(f"[MISSING] {name}")
-    else:
-        print(f"[OK]      {name}")
+def print_report(url, response, findings):
+    missing = [f["header"] for f in findings if f["type"] == "MISSING"]
+    leaks = [f for f in findings if f["type"] == "LEAK"]
+    weak = [f for f in findings if f["type"] == "WEAK"]
 
-if args.url.startswith("https"):
-    if "Strict-Transport-Security" in response.headers:
-        print("[OK]      Strict-Transport-Security")
-    else:
-        print("[MISSING] Strict-Transport-Security")
+    print("=== Security header check ===")
+    print(f"Target: {url}")
+    if response.history:
+        print(f"Redirected to: {response.url}")
+    print(f"Status: {response.status_code}")
 
-print("\nInformational headers:")
-for header in leak_headers:
-    if header in response.headers:
-        print(f"[LEAK]    {header}: {response.headers[header]}")
+    print("\nSecurity headers:")
+    for name in expected_headers(response.url):
+        if name in missing:
+            print(f"[MISSING] {name}")
+        else:
+            print(f"[OK]      {name}")
 
-if cookie:
-    missing_flags = []
-    for flag in ["Secure", "HttpOnly", "SameSite"]:
-        if flag.lower() not in cookie.lower():
-            missing_flags.append(flag)
-    if missing_flags:
+    if leaks:
+        print("\nInformational headers:")
+        for leak in leaks:
+            print(f"[LEAK]    {leak['header']}: {leak['value']}")
+
+    if weak:
         print("\nCookie flags:")
-        for flag in missing_flags:
-            print(f"[WEAK]    Set-Cookie flag: {flag}")
+        for item in weak:
+            print(f"[WEAK]    {item['cookie']}: missing {item['missing_flag']}")
 
-print(f"\n{len(findings)} issues found.")
+    word = "issue" if len(findings) == 1 else "issues"
+    print(f"\n{len(findings)} {word} found.")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Check HTTP security headers and cookie flags.")
+    parser.add_argument("url")
+    parser.add_argument("--json", action="store_true", help="print the result as JSON")
+    args = parser.parse_args(argv)
+
+    if not args.url.lower().startswith(("http://", "https://")):
+        parser.error("the URL must start with http:// or https://")
+
+    try:
+        response, cookies = fetch(args.url)
+    except requests.exceptions.RequestException:
+        print(f"Error: could not reach {args.url}", file=sys.stderr)
+        return 1
+
+    findings = collect_findings(response.url, response.headers, cookies)
+
+    if args.json:
+        print_json(args.url, response, findings)
+    else:
+        print_report(args.url, response, findings)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

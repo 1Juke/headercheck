@@ -6,13 +6,13 @@ A small command-line tool that checks a web application's HTTP security headers,
 
 ## What it does
 
-headercheck sends a single GET request to a URL and inspects the response. It reports on three things:
+headercheck requests a URL, follows any redirects and inspects the responses. It reports on three things:
 
 - **Security headers** that should be present: `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, and `Strict-Transport-Security` (HSTS) on HTTPS sites.
-- **Information leaks**: headers such as `Server` or `X-Powered-By` that reveal the software and its version.
-- **Cookie flags**: whether a `Set-Cookie` is missing the `Secure`, `HttpOnly` or `SameSite` protections.
+- **Information leaks**: headers such as `Server` or `X-Powered-By` that reveal the software and sometimes its version.
+- **Cookie flags**: whether any cookie is missing the `Secure`, `HttpOnly` or `SameSite` protections.
 
-It then prints a grouped report and a count of the issues found. The tool only reads the response, so it is a passive check, the same as visiting the page in a browser.
+It then prints a grouped report and a count of the issues found. The tool only reads the responses, so it is a passive check, the same as visiting the page in a browser.
 
 ## Example
 
@@ -36,19 +36,19 @@ Informational headers:
 
 ## Features
 
-- Checks four common security headers, with HSTS flagged only on HTTPS, where it is meaningful.
-- Flags version-disclosing headers (`Server`, `X-Powered-By`).
-- Checks `Set-Cookie` for the `Secure`, `HttpOnly` and `SameSite` flags.
+- Checks four common security headers, with HSTS expected only when the final URL is HTTPS.
+- Flags headers that disclose server software (`Server`, `X-Powered-By`).
+- Checks every cookie separately for the `Secure`, `HttpOnly` and `SameSite` flags, including cookies set during a redirect.
 - Groups the findings into a readable report with an issue count.
 - JSON output (`--json`) for machine-readable results.
-- Handles unreachable hosts gracefully instead of crashing.
+- Times out on slow hosts and returns a non-zero exit code on errors, so it can be used in scripts.
 
 ## Usage
 
-Requires Python 3 and the `requests` library:
+Requires Python 3. Install the dependencies:
 
 ```
-pip install requests
+pip install -r requirements.txt
 ```
 
 Run it against a URL:
@@ -65,14 +65,30 @@ python headercheck.py https://example.com --json
 
 ## Tests
 
-The checking logic lives in `checks.py` and is covered by automated tests. Run them with:
+The checking logic lives in `checks.py` and is covered by unit tests. A few end-to-end tests run the whole tool against a local test server. Run them with:
 
 ```
 python -m pytest
 ```
 
-A small local test server (`testserver.py`) is included for trying the tool against a server with known headers.
+The same test server can be started by hand with `python testserver.py`.
+
+## Limitations
+
+- It checks that a header is present, not that its value is strong. A weak `Content-Security-Policy` still shows as OK.
+- It checks one URL at a time and does not crawl or log in.
+
+## Changes in 1.1
+
+- Fixed: a weak cookie was missed when another cookie on the same page had the flags in place.
+- Fixed: cookies set during a redirect were not checked.
+- Fixed: a word such as "secure" in a cookie's name was read as the flag.
+- Added: a timeout, exit codes, a license and more tests.
 
 ## Responsible use
 
 Only run headercheck against systems you own or have explicit permission to test.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

@@ -79,6 +79,11 @@ The same test server can be started by hand with `python testserver.py`.
 - It checks that a header is present, not that its value is strong. A weak `Content-Security-Policy` still shows as `[PRESENT]`.
 - It checks one URL at a time and does not crawl or log in.
 
+## Changes in 1.2
+
+- Changed: the report shows `[PRESENT]` instead of `[OK]`, to make clear the tool checks that a header is present, not that its value is strong.
+- Added: pinned dependency versions, with test tooling split into `requirements-dev.txt`.
+
 ## Changes in 1.1
 
 - Fixed: a weak cookie was missed when another cookie on the same page had the flags in place.

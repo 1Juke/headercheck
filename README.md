@@ -65,9 +65,10 @@ python headercheck.py https://example.com --json
 
 ## Tests
 
-The checking logic lives in `checks.py` and is covered by unit tests. A few end-to-end tests run the whole tool against a local test server. Run them with:
+The checking logic lives in `checks.py` and is covered by unit tests. A few end-to-end tests run the whole tool against a local test server. Install the dev dependencies and run them with:
 
 ```
+pip install -r requirements-dev.txt
 python -m pytest
 ```
 
@@ -75,7 +76,7 @@ The same test server can be started by hand with `python testserver.py`.
 
 ## Limitations
 
-- It checks that a header is present, not that its value is strong. A weak `Content-Security-Policy` still shows as OK.
+- It checks that a header is present, not that its value is strong. A weak `Content-Security-Policy` still shows as `[PRESENT]`.
 - It checks one URL at a time and does not crawl or log in.
 
 ## Changes in 1.1

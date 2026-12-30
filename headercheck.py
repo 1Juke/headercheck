@@ -44,7 +44,7 @@ def print_report(url, response, findings):
         if name in missing:
             print(f"[MISSING] {name}")
         else:
-            print(f"[OK]      {name}")
+            print(f"[PRESENT] {name}")
 
     if leaks:
         print("\nInformational headers:")
